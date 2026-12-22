@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Graph · Temporal Memory{% endblock %}
+{% block body_class %}graph-page{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="/static/graph/fonts/fonts.css">
+  <link rel="stylesheet" href="/static/graph/style.css">
+{% endblock %}
+{% block header %}
+  <header id="graph-header">
+    <button type="button" id="rail-toggle" aria-controls="rail" aria-expanded="false"><span class="g-burger" aria-hidden="true"></span>INDEX</button>
+
+    <a class="g-mark" href="/">
+      <b>TEMPORAL <i>MEMORY</i></b>
+      <span class="g-sub">PERSONAL ARCHIVE &middot; 2024</span>
+      <span class="g-mark-code" aria-hidden="true">T&middot;M</span>
+    </a>
+
+    <div class="g-search">
+      <span class="g-slash" aria-hidden="true">/</span>
+      <input id="search" type="search" placeholder="SEARCH ENTITIES" autocomplete="off" aria-label="Search entities" aria-controls="results">
+      <div id="results" role="listbox" aria-label="Matching entities" hidden></div>
+    </div>
+
+    <nav class="g-nav" aria-label="Main">
+      <a href="/">ASK</a>
+      <a href="/ui/search">SEARCH</a>
+      <a href="/ui/profile">PROFILE</a>
+      <a href="/ui/timeline">TIMELINE</a>
+      <span aria-current="page">GRAPH</span>
+    </nav>
+
+    <div class="g-health">
+      <span id="health-dot" class="g-dot" aria-hidden="true"></span>
+      <span class="g-health-k">NEO4J</span>
+      <span id="health-text">GRAPH</span>
+    </div>
+  </header>
+{% endblock %}
+{% block main_class %}graph-main{% endblock %}
+{% block content %}
+  <div id="app" class="graph-app">
+    <div id="stage"><canvas id="net" role="application" aria-label="Temporal memory entity graph. Click an entity node to open its dossier; drag to pan; scroll to zoom."></canvas></div>
+
+    <aside id="rail" aria-label="Graph index">
+      <div class="g-railtabs" role="group" aria-label="Index view">
+        <button type="button" class="g-railtab" id="tab-names" data-rail-tab="names" aria-pressed="true">NAMES</button>
+        <button type="button" class="g-railtab" id="tab-types" data-rail-tab="types" aria-pressed="false">TYPES</button>
+      </div>
+
+      <section class="g-pane" id="pane-names" aria-label="Entity index">
+        <div class="g-rail-head">
+          <span class="g-rail-title">INDEX</span>
+          <span class="g-rail-n" id="rail-count">0</span>
+        </div>
+        <div class="g-index" id="rail-index"></div>
+      </section>
+
+      <section class="g-pane" id="pane-types" aria-label="Entity type filters and focal window" hidden>
+        <div class="g-rail-head">
+          <span class="g-rail-title">ENTITY TYPE</span>
+          <span class="g-rail-n">FILTER</span>
+        </div>
+        <div class="g-type-list" id="rail-type-list" role="group" aria-label="Entity type filters"></div>
+
+        <div class="g-rail-sub"><span>FOCUS &amp; WINDOW</span></div>
+
+        <form id="filters" class="g-filters" method="get" action="/ui/graph" novalidate>
+          <label class="g-field" for="focus-name">
+            <span class="g-field-label">FOCAL ENTITY</span>
+            <input id="focus-name" name="name" type="text" value="{{ name }}" placeholder="ANY / HIGHEST DEGREE" autocomplete="off" spellcheck="false">
+          </label>
+
+          <label class="g-field g-field-select" for="filter-depth">
+            <span class="g-field-label">DEPTH</span>
+            <select id="filter-depth" name="depth">
+              <option value="1"{% if depth == 1 %} selected{% endif %}>1 HOP</option>
+              <option value="2"{% if depth == 2 %} selected{% endif %}>2 HOPS</option>
+              <option value="3"{% if depth == 3 %} selected{% endif %}>3 HOPS</option>
+            </select>
+          </label>
+
+          <div class="g-dates">
+            <label class="g-field" for="filter-since">
+              <span class="g-field-label">SINCE</span>
+              <input id="filter-since" name="since" type="date" value="{{ since }}">
+            </label>
+            <label class="g-field" for="filter-until">
+              <span class="g-field-label">UNTIL</span>
+              <input id="filter-until" name="until" type="date" value="{{ until }}">
+            </label>
+          </div>
+
+          <input type="hidden" name="limit" value="{{ limit }}">
+
+          <div class="g-form-actions">
+            <button type="submit" class="g-btn g-btn-primary" id="apply-filters">APPLY</button>
+            <button type="button" class="g-btn g-btn-quiet" id="clear-focus">CLEAR</button>
+          </div>
+        </form>
+
+        <p class="g-hint">Leave blank for the highest-degree overview.</p>
+      </section>
+
+      <div class="g-rail-foot">
+        <button type="button" class="g-btn g-btn-block" id="reset-filters">RESET ALL</button>
+        <p class="g-hint" id="rail-hint">DRAG PAN &middot; SCROLL ZOOM &middot; / SEARCH</p>
+        <nav class="g-nav-mobile" aria-label="Main navigation">
+          <a href="/">ASK</a>
+          <a href="/ui/search">SEARCH</a>
+          <a href="/ui/profile">PROFILE</a>
+          <a href="/ui/timeline">TIMELINE</a>
+          <span aria-current="page">GRAPH</span>
+        </nav>
+      </div>
+    </aside>
+
+    <aside id="dossier" aria-live="polite" aria-label="Dossier">
+      <div id="dossier-head">
+        <span id="dossier-kind">DOSSIER</span>
+        <button type="button" id="dossier-close" aria-label="Close dossier">&#10005;</button>
+      </div>
+      <div id="dossier-body">
+        <p class="g-dossier-empty">Select an entity or fact on the canvas.</p>
+      </div>
+    </aside>
+
+    <div id="status" role="status">Loading graph&hellip;</div>
+
+    <canvas id="minimap" aria-hidden="true"></canvas>
+
+    <div id="empty" role="alert" hidden>
+      <div class="g-empty-card">
+        <p class="g-empty-kicker">STATUS</p>
+        <p id="empty-title">GRAPH UNAVAILABLE</p>
+        <p id="empty-body">The temporal graph is not reachable. Start Neo4j and reload.</p>
+        <div id="empty-actions">
+          <button type="button" class="g-btn g-btn-primary" id="empty-retry">RETRY</button>
+          <button type="button" class="g-btn g-btn-quiet" id="empty-clear">CLEAR FOCUS</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="graph-bottom">
+      <div class="g-modes" role="group" aria-label="Layout mode">
+        <button type="button" class="g-mode" data-mode="network" aria-pressed="true"><span class="g-mode-dot" aria-hidden="true"></span>NETWORK</button>
+        <button type="button" class="g-mode" data-mode="orbit" aria-pressed="false"><span class="g-mode-dot" aria-hidden="true"></span>ORBIT</button>
+        <button type="button" class="g-mode" data-mode="clusters" aria-pressed="false"><span class="g-mode-dot" aria-hidden="true"></span>CLUSTERS</button>
+        <button type="button" class="g-mode" data-mode="timeline" aria-pressed="false"><span class="g-mode-dot" aria-hidden="true"></span>TIMELINE</button>
+      </div>
+
+      <div class="g-legend" aria-label="Legend">
+        <span class="g-leg"><i class="g-dot" style="background:#a7d8e0"></i>ENTITY</span>
+        <span class="g-leg"><i class="g-dash"></i>EXPIRED</span>
+        <span class="g-leg g-leg-signal"><i class="g-dot" style="background:#e8ff00"></i>SELECTED</span>
+      </div>
+
+      <span class="g-bottom-spacer"></span>
+
+      <div class="g-scrubber" id="scrubber-wrap" aria-label="Temporal scrubber">
+        <span class="g-scrubber-kicker mono">TIME:</span>
+        <input type="range" id="time-scrubber" min="0" max="100" value="100" aria-label="Timeline scrubber">
+        <span id="scrubber-val" class="mono">ALL TIME</span>
+        <button type="button" id="scrubber-reset" class="scrubber-reset" title="Reset to all time" hidden>&times;</button>
+      </div>
+
+      <span class="g-mode-hint" id="mode-hint"></span>
+
+      <div class="g-stats">
+        <span id="stat-entities">0 ENTITIES</span>
+        <span class="g-sep" aria-hidden="true">&middot;</span>
+        <span id="stat-facts">0 FACTS</span>
+        <span class="g-sep" aria-hidden="true">&middot;</span>
+        <span id="stat-window">ALL TIME</span>
+      </div>
+
+      <div class="g-zoom" role="group" aria-label="Zoom">
+        <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
+        <button type="button" id="zoom-fit" aria-label="Fit graph to view">FIT</button>
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+
+    <div id="rail-scrim" hidden></div>
+  </div>
+
+  <script>
+    window.TM_CONFIG = {"name": {{ name|tojson }}, "since": {{ since|tojson }},
+      "until": {{ until|tojson }}, "depth": {{ depth|tojson }}, "limit": {{ limit|tojson }},
+      "coverage": {{ (coverage|default(none))|tojson }}};
+  </script>
+{% endblock %}
+{% block scripts %}
+  <script src="/static/graph/engine.js"></script>
+  <script src="/static/graph/app.js"></script>
+{% endblock %}

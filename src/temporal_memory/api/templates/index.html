@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Ask &middot; Temporal Memory{% endblock %}
+{% block head %}
+<style>
+  .citation-pill {
+    font-family: var(--font-mono, monospace);
+    color: var(--signal, #e8ff00);
+    font-weight: 500;
+    text-decoration: none;
+    padding: 1px 4px;
+    border: 1px solid rgba(232, 255, 0, 0.3);
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .citation-pill:hover {
+    background: var(--signal, #e8ff00);
+    color: #080808;
+  }
+  .citation.dossier-card:target {
+    border-color: var(--signal, #e8ff00);
+    box-shadow: 0 0 12px rgba(232, 255, 0, 0.2);
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="kicker">QUERY CONSOLE &middot; GROUNDED ANSWER ENGINE</div>
+  <h1 class="page-title">Ask Archive</h1>
+  <p class="page-desc">Synthesize evidence-backed answers with cited sources and message audits.</p>
+</div>
+
+<form class="terminal-form" action="/ui/ask" method="post">
+  <div class="input-wrap">
+    <span class="prompt">/</span>
+    <input type="text" name="question" value="{{ question }}"
+           placeholder="ASK ABOUT YOUR CONVERSATIONS..." autofocus required>
+  </div>
+  <button type="submit" class="terminal-btn btn-primary">[ASK]</button>
+</form>
+
+{% if error is defined %}
+  <p class="warning">{{ error }}</p>
+{% endif %}
+
+{% if answer %}
+  <article class="answer">{{ answer }}</article>
+
+  <section class="dossier-section">
+    <div class="kicker">CITATIONS [{{ citations | length }}]</div>
+    {% for citation in citations %}
+      <div class="card citation dossier-card" id="citation-{{ citation.index }}">
+        <span class="tag">CITATION [{{ "%02d" | format(citation.index) if citation.index is number else citation.index }}]</span>
+        <div class="meta-line">
+          <strong>{{ citation.timestamp or "UNKNOWN TIME" }}</strong>
+          &middot; {{ citation.sender or "UNKNOWN SENDER" }}
+          &middot; <span class="mono">{{ citation.file_name or citation.document_id or "UNKNOWN DOCUMENT" }}</span>
+        </div>
+        <blockquote>{{ citation.quote }}</blockquote>
+        <div class="meta-links">
+          <span class="muted">MSG:</span>
+          {% if citation.message_id %}
+            <a class="msg-link" href="/api/messages/{{ citation.message_id }}">MSG {{ citation.message_id.replace('msg-', '')[:8] }}</a>
+          {% else %}
+            <span class="muted">NONE</span>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">NO CITATIONS AVAILABLE.</p>
+    {% endfor %}
+  </section>
+{% else %}
+  {% if error is not defined %}
+    <p class="muted">AWAITING QUERY &middot; ASK ABOUT YOUR CONVERSATIONS TO RETRIEVE EVIDENCE AND SYNTHESIZE AN ANSWER.</p>
+  {% endif %}
+{% endif %}
+
+{% if passages %}
+  <section class="dossier-section">
+    <div class="kicker">EVIDENCE PASSAGES [{{ passages | length }}]</div>
+    {% for passage in passages %}
+      <div class="card dossier-card">
+        <span class="tag">{{ passage.source }}</span>
+        <div class="meta-line">
+          <strong>{{ passage.timestamp or "UNKNOWN TIME" }}</strong>
+          &middot; {{ passage.sender or "UNKNOWN SENDER" }}
+          &middot; <span class="mono">{{ passage.file_name or passage.document_id or "UNKNOWN DOCUMENT" }}</span>
+        </div>
+        <blockquote>{{ passage.quote }}</blockquote>
+      </div>
+    {% endfor %}
+  </section>
+{% endif %}
+
+{% if answer %}
+<script>
+  (function () {
+    var ans = document.querySelector('.answer');
+    if (!ans) return;
+    ans.innerHTML = ans.innerHTML.replace(/\[(\d+)\]/g, function (match, p1) {
+      return '<a class="citation-pill" href="#citation-' + p1 + '" title="Jump to citation [' + p1 + ']">[' + p1 + ']</a>';
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

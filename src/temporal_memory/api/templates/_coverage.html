@@ -1,0 +1,9 @@
+{% if coverage and coverage.graph_chunks_processed < coverage.graph_chunks_total %}
+<aside class="coverage-banner" role="status" aria-label="Coverage diagnostic">
+  <span class="kicker">COVERAGE DIAGNOSTIC:</span>
+  Graph coverage: {{ coverage.graph_chunks_processed }} of {{ coverage.graph_chunks_total }} chunks
+  ({{ coverage.graph_tokens_processed }} of {{ coverage.graph_tokens_total }} tokens)
+  {% if coverage.graph_first_at %}&middot; extracted {{ coverage.graph_first_at[:10] }} to {{ coverage.graph_last_at[:10] }}{% endif %}.
+  Profile, timeline, and graph views only include extracted chunks; search and Ask use the whole archive.
+</aside>
+{% endif %}

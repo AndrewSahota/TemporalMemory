@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Timeline &middot; Temporal Memory{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="kicker">CHRONOLOGY &middot; TEMPORAL GRAPH FACTS</div>
+  <h1 class="page-title">Timeline Facts</h1>
+  <p class="page-desc">Chronological progression of extracted facts and relationships across the archive.</p>
+</div>
+
+<form class="terminal-form timeline-filter-bar" action="/ui/timeline" method="get">
+  <div class="input-wrap">
+    <span class="prompt">/</span>
+    <input type="text" name="name" value="{{ name }}"
+           placeholder="PERSON OR ENTITY (OPTIONAL)">
+  </div>
+  <div class="input-wrap date-wrap">
+    <input type="text" name="since" value="{{ since | default('') }}"
+           placeholder="SINCE (YYYY-MM-DD)">
+  </div>
+  <div class="input-wrap date-wrap">
+    <input type="text" name="until" value="{{ until | default('') }}"
+           placeholder="UNTIL (YYYY-MM-DD)">
+  </div>
+  <button type="submit" class="terminal-btn btn-primary">[SHOW TIMELINE]</button>
+</form>
+
+<div class="timeline-quick-filters">
+  <span class="mono muted">FILTER BY ENTITY:</span>
+  {% for entity_name in ["Alice", "Bob", "Charlie", "Dana"] %}
+    <a class="entity-chip{% if name == entity_name %} active{% endif %}" href="/ui/timeline?name={{ entity_name | urlencode }}">{{ entity_name }}</a>
+  {% endfor %}
+  {% if name %}
+    <a class="entity-chip active" href="/ui/timeline">[RESET NAME &times;]</a>
+  {% endif %}
+</div>
+
+{% if error is defined %}
+  <p class="warning">{{ error }}</p>
+{% endif %}
+
+{% include "_coverage.html" %}
+
+{% if truncated | default(false) %}
+  <p class="warning mono">Showing the first 100 facts. Narrow the date range or name to see the rest.</p>
+{% endif %}
+
+<section class="dossier-section">
+  {% include "_facts.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23080808'/%3E%3Ccircle cx='9' cy='21' r='4' fill='%23e8ff00'/%3E%3Ccircle cx='23' cy='10' r='3' fill='%23a7d8e0'/%3E%3Cpath d='M12 19L20 12' stroke='%23949494' stroke-width='1.5'/%3E%3C/svg%3E">
+  <title>{% block title %}Temporal Memory{% endblock %}</title>
+  <link rel="stylesheet" href="/static/graph/fonts/fonts.css">
+  <link rel="stylesheet" href="/static/graph/shared.css">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% block header %}
+  <header id="site-header">
+    <div class="header-inner">
+      <a class="g-mark" href="/">
+        <b>TEMPORAL <i>MEMORY</i></b>
+        <span class="g-sub">PERSONAL ARCHIVE &middot; 2024</span>
+        <span class="g-mark-code" aria-hidden="true">T&middot;M</span>
+      </a>
+
+      <nav class="g-nav" aria-label="Main">
+        <a href="/" {% if request is defined and request.url.path == '/' %}aria-current="page"{% endif %}>ASK</a>
+        <a href="/ui/search" {% if request is defined and request.url.path.startswith('/ui/search') %}aria-current="page"{% endif %}>SEARCH</a>
+        <a href="/ui/profile" {% if request is defined and request.url.path.startswith('/ui/profile') %}aria-current="page"{% endif %}>PROFILE</a>
+        <a href="/ui/timeline" {% if request is defined and request.url.path.startswith('/ui/timeline') %}aria-current="page"{% endif %}>TIMELINE</a>
+        <a href="/ui/graph" {% if request is defined and request.url.path.startswith('/ui/graph') %}aria-current="page"{% endif %}>GRAPH</a>
+      </nav>
+
+      <div class="g-header-status">
+        <span class="g-dot ok"></span>
+        <span class="g-status-text">localhost-only</span>
+        <span class="g-dim">&middot; CLOUD LLM</span>
+      </div>
+    </div>
+  </header>
+  {% endblock %}
+  <main class="{% block main_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <aside id="transcript-drawer" class="transcript-drawer" aria-label="Conversation transcript" aria-hidden="true" hidden>
+    <div class="transcript-header">
+      <div class="transcript-title-wrap">
+        <span class="transcript-kicker mono">TRANSCRIPT AUDIT</span>
+        <h3 id="transcript-file" class="transcript-file mono"></h3>
+      </div>
+      <div class="transcript-actions">
+        <a id="transcript-raw-link" class="raw-link mono" href="#" target="_blank" rel="noopener">RAW JSON &nearr;</a>
+        <button type="button" id="transcript-close" class="transcript-close" aria-label="Close transcript">&#10005;</button>
+      </div>
+    </div>
+    <div id="transcript-meta" class="transcript-meta mono"></div>
+    <div id="transcript-body" class="transcript-body"></div>
+  </aside>
+  <div id="transcript-scrim" class="transcript-scrim" hidden></div>
+
+  <script src="/static/graph/transcript.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

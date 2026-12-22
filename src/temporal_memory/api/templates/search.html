@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Exact Search &middot; Temporal Memory{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="kicker">EXACT SEARCH &middot; WORD-FOR-WORD ARCHIVE RECALL</div>
+  <h1 class="page-title">Search Messages</h1>
+  <p class="page-desc">Direct full-text search over original chat transcripts with exact score ranking.</p>
+</div>
+
+<form class="terminal-form" action="/ui/search" method="get">
+  <div class="input-wrap">
+    <span class="prompt">/</span>
+    <input type="text" name="q" value="{{ query }}"
+           placeholder="SEARCH THE ORIGINAL TEXT..." autofocus required>
+  </div>
+  <button type="submit" class="terminal-btn btn-primary">[SEARCH]</button>
+</form>
+
+{% if error %}
+  <p class="warning">{{ error }}</p>
+{% endif %}
+
+{% if query %}
+  <div class="results-header mono">
+    {{ passages | length }} RESULT(S) FOR &ldquo;{{ query }}&rdquo;
+  </div>
+  {% for passage in passages %}
+    <div class="card dossier-card">
+      <span class="tag">{{ passage.source }} &middot; SCORE {{ "%.2f" | format(passage.score) }}</span>
+      <div class="meta-line">
+        <strong>{{ passage.timestamp or "UNKNOWN TIME" }}</strong>
+        &middot; {{ passage.sender or "UNKNOWN SENDER" }}
+        &middot; <span class="mono">{{ passage.file_name or passage.document_id or "UNKNOWN DOCUMENT" }}</span>
+      </div>
+      <blockquote>{{ passage.quote }}</blockquote>
+      {% if passage.message_ids %}
+        <div class="meta-links">
+          <span class="muted">MSG:</span>
+          {% for message_id in passage.message_ids %}
+            <a class="msg-link" href="/api/messages/{{ message_id }}">MSG {{ message_id }}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted">NO MESSAGES MATCHED. TRY FEWER OR MORE COMMON WORDS.</p>
+  {% endfor %}
+{% else %}
+  {% if not error %}
+    <p class="muted">ENTER A WORD OR PHRASE TO LOCATE EXACT MATCHES IN ARCHIVE TRANSCRIPTS.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

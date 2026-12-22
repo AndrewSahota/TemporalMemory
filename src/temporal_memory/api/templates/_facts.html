@@ -1,0 +1,42 @@
+{% for fact in facts %}
+  <article class="card fact-card">
+    <div class="fact-header">
+      <span class="tag {{ (fact.name or 'other') | lower }}">{{ fact.name or "RELATIONSHIP" }}</span>
+      <div class="fact-endpoints">
+        <a class="entity-chip" href="/ui/profile?name={{ (fact.source.name or 'unknown') | urlencode }}">{{ fact.source.name or "unknown" }}</a>
+        <span class="arrow">&rarr;</span>
+        <a class="entity-chip" href="/ui/profile?name={{ (fact.target.name or 'unknown') | urlencode }}">{{ fact.target.name or "unknown" }}</a>
+        {% if fact.source and fact.source.name %}
+          <a class="graph-link mono" href="/ui/graph?name={{ fact.source.name | urlencode }}" title="Explore in Graph Explorer">&compfn; GRAPH</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <p class="fact-statement">{{ fact.fact }}</p>
+
+    <div class="fact-validity mono muted">
+      VALID {{ fact.valid_at[:10] if fact.valid_at else "UNKNOWN" }}{% if fact.invalid_at %} &rarr; {{ fact.invalid_at[:10] }}{% else %} &rarr; PRESENT{% endif %}
+    </div>
+
+    {% if fact.evidence %}
+      <div class="fact-evidence-list">
+        {% for evidence in fact.evidence %}
+          <div class="evidence-item">
+            <blockquote>{{ evidence.quote }}</blockquote>
+            <p class="evidence-meta mono muted">
+              <span class="file-source">{{ evidence.file_name or "unknown source" }}</span>
+              {% if evidence.source %}&middot; {{ evidence.source }}{% endif %}
+              {% for message_id in evidence.message_ids %}
+                &middot; <a class="msg-link" href="/api/messages/{{ message_id }}">MSG {{ message_id.replace('msg-', '')[:8] }}</a>
+              {% endfor %}
+            </p>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="mono muted">No stored evidence for this fact yet.</p>
+    {% endif %}
+  </article>
+{% else %}
+  <p class="mono muted empty-state">No facts found.</p>
+{% endfor %}

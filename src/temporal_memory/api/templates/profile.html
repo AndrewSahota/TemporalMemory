@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Entity profile &middot; Temporal Memory{% endblock %}
+{% block head %}
+<style>
+  .entity-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 0.75rem;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="kicker">ENTITY DOSSIER &middot; TEMPORAL GRAPH PROFILE</div>
+  <h1 class="page-title">Entity Profile</h1>
+  <p class="page-desc">Roles, relationships, and temporal validity extracted from personal conversations.</p>
+</div>
+
+<form class="terminal-form" action="/ui/profile" method="get">
+  <div class="input-wrap">
+    <span class="prompt">/</span>
+    <input type="text" name="name" value="{{ name }}"
+           placeholder="PERSON OR ENTITY NAME..." autofocus required>
+  </div>
+  <button type="submit" class="terminal-btn btn-primary">[OPEN PROFILE]</button>
+</form>
+
+{% if error is defined %}
+  <p class="warning">{{ error }}</p>
+{% endif %}
+
+{% include "_coverage.html" %}
+
+{% if profile and profile.found %}
+  <article class="card dossier-card">
+    <span class="tag {{ (profile.entity.labels[0] if profile.entity.labels else 'person') | lower }}">{{ profile.entity.labels[0] | upper if profile.entity.labels else "PERSON" }}</span>
+    <h2>{{ profile.entity.name }}</h2>
+    <p class="dossier-summary">{{ profile.entity.summary or "No summary yet." }}</p>
+    <div class="dossier-meta mono muted">
+      <div><span class="meta-label">TYPE:</span> {{ profile.entity.labels | join(", ") | upper or "NOT CLASSIFIED" }}</div>
+      {% if profile.entity.role %}
+        <div><span class="meta-label">ROLE:</span> {{ profile.entity.role }}</div>
+      {% endif %}
+      {% if profile.entity.aliases %}
+        <div><span class="meta-label">ALIASES:</span> {{ profile.entity.aliases | join(", ") }}</div>
+      {% endif %}
+    </div>
+    <div class="dossier-actions" style="margin-top: 1rem;">
+      <a class="terminal-btn btn-primary" href="/ui/graph?name={{ profile.entity.name | urlencode }}">[VIEW IN GRAPH &rarr;]</a>
+    </div>
+  </article>
+
+  <section class="dossier-section">
+    <div class="kicker mono">RELATIONSHIPS &amp; EVENTS</div>
+    {% if profile.truncated %}
+      <p class="warning mono">Showing the newest {{ profile.facts | length }} facts; older facts are not shown.</p>
+    {% endif %}
+    {% include "_facts.html" %}
+  </section>
+{% elif profile %}
+  <p class="mono muted empty-state">NO ENTITY NAMED &ldquo;{{ name }}&rdquo; IN THE GRAPH</p>
+{% elif not name %}
+  <div class="dossier-card card">
+    <div class="kicker mono">SUGGESTED ENTITIES TO EXPLORE</div>
+    <p class="muted">Select a primary entity to inspect their roles, relationships, and cited evidence:</p>
+    <div class="entity-suggestions">
+      <a class="entity-chip" href="/ui/profile?name=Alice">Alice</a>
+      <a class="entity-chip" href="/ui/profile?name=Bob">Bob</a>
+      <a class="entity-chip" href="/ui/profile?name=Charlie">Charlie</a>
+      <a class="entity-chip" href="/ui/profile?name=Dana">Dana</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
